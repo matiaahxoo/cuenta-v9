@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Parte de Fuerza - Cuerpo de Cadetes</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <style>
+        :root {
+            /* Modo Claro */
+            --fach-blue: #1c355e;
+            --fach-gray: #e2e8f0;
+            --border-color: #000;
+            --bg-body: #f4f4f9;
+            --bg-container: #fff;
+            --text-main: #000;
+            --bg-input: transparent;
+            --bg-input-focus: #e0f2fe;
+            --btn-text: #fff;
+            --hover-tab: #cbd5e1;
+            --table-dark-bg: #d1d5db; /* Gris de las celdas automáticas */
+            --table-dark-text: #000;
+        }
+
+        body.dark-mode {
+            /* Modo Nocturno */
+            --fach-blue: #3b82f6; 
+            --fach-gray: #334155;
+            --border-color: #64748b;
+            --bg-body: #0f172a;
+            --bg-container: #1e293b;
+            --text-main: #f8fafc;
+            --bg-input: #0f172a;
+            --bg-input-focus: #334155;
+            --btn-text: #fff;
+            --hover-tab: #475569;
+            --table-dark-bg: #1e293b;
+            --table-dark-text: #fff;
+        }
+
+        body { font-family: Arial, sans-serif; margin: 0; padding: 15px; background-color: var(--bg-body); color: var(--text-main); transition: background-color 0.3s, color 0.3s; }
+        
+        .container { max-width: 1100px; margin: 0 auto; background: var(--bg-container); padding: 20px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); border-radius: 8px; transition: background-color 0.3s; }
+
+        .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 15px; font-weight: bold; font-size: 13px; flex-wrap: wrap; gap: 10px; position: relative; }
+        .header-left, .header-center, .header-right { text-align: center; }
+        .header-left { text-align: left; }
+        .header-center { flex-grow: 1; }
+        .header-center h1 { font-size: 18px; margin: 0; text-decoration: underline; }
+        .header-center h2 { font-size: 15px; margin: 5px 0; }
+        
+        .btn-theme { position: absolute; top: 0; right: 0; background: var(--fach-gray); color: var(--text-main); border: 1px solid var(--border-color); padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 18px; }
+
+        .cuenta-select { margin-top: 5px; padding: 6px 10px; font-size: 14px; font-weight: bold; border: 1px solid #94a3b8; border-radius: 4px; text-align: center; background-color: var(--bg-body); color: var(--fach-blue); outline: none; cursor: pointer; width: 100%; max-width: 250px; }
+        
+        .info-row { display: flex; justify-content: space-between; font-size: 14px; font-weight: bold; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
+        .info-row input { border: none; border-bottom: 1px solid var(--border-color); background: transparent; color: var(--text-main); font-family: inherit; font-size: 14px; outline: none; }
+
+        .novedades-panel { background-color: var(--fach-gray); padding: 15px; margin-bottom: 20px; border-radius: 5px; border: 1px solid var(--border-color); }
+        .novedades-panel h3 { margin-top: 0; font-size: 16px; color: var(--fach-blue); }
+        .novedades-controls { display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap; align-items: center; }
+        .novedades-controls select, .novedades-controls input { padding: 8px; font-size: 14px; border: 1px solid var(--border-color); border-radius: 4px; width: 100%; flex: 1 1 150px; box-sizing: border-box; background: var(--bg-container); color: var(--text-main); }
+        .novedades-controls button { padding: 8px 15px; background-color: var(--fach-blue); color: var(--btn-text); font-weight: bold; border: none; border-radius: 4px; cursor: pointer; }
+        
+        #lista-novedades { list-style: none; padding: 0; margin: 0; max-height: 150px; overflow-y: auto; }
+        #lista-novedades li { background: var(--bg-container); padding: 8px 12px; margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--border-color); font-size: 13px; flex-wrap: wrap; gap: 5px; }
+        .btn-delete { background: #ef4444; color: white; border: none; padding: 4px 8px; border-radius: 3px; cursor: pointer; font-size: 12px; }
+
+        .tab-container { display: flex; border-bottom: 2px solid var(--fach-blue); margin-bottom: 15px; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        .tab-btn { padding: 12px 15px; cursor: pointer; background: var(--fach-gray); border: 1px solid var(--border-color); border-bottom: none; font-weight: bold; margin-right: 2px; border-radius: 5px 5px 0 0; color: var(--text-main); white-space: nowrap; font-size: 13px; }
+        .tab-btn.active { background: var(--fach-blue); color: var(--btn-text); border-color: var(--fach-blue); }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.3s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .table-responsive { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; margin-bottom: 15px; border: 1px solid var(--border-color); }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; color: var(--text-main); }
+        .tabla-principal { min-width: 950px; }
+        .tabla-motivos { min-width: 700px; } 
+        
+        th, td { border: 1px solid var(--border-color); padding: 4px; text-align: center; vertical-align: middle; }
+        th.rotate { height: 160px; white-space: nowrap; position: relative; vertical-align: bottom; padding-bottom: 10px; }
+        th.rotate > span { writing-mode: vertical-rl; transform: rotate(180deg); display: inline-block; }
+
+        .bg-gray { background-color: var(--fach-gray); }
+        .bg-dark { background-color: var(--table-dark-bg); color: var(--table-dark-text); }
+        .row-header { font-weight: bold; text-align: left; padding-left: 10px; white-space: nowrap; }
+
+        input[type="number"] { width: 100%; height: 100%; box-sizing: border-box; border: none; text-align: center; font-size: 14px; background: var(--bg-input); color: var(--text-main); outline: none; min-width: 0; }
+        input[type="number"]:focus { background-color: var(--bg-input-focus); }
+        .calc-field { font-weight: bold; color: var(--text-main); }
+
+        .td-nombres { text-align: left !important; vertical-align: top !important; min-height: 50px; padding: 10px !important; font-size: 12px; }
+        .badge-count { float: right; border: 1px solid var(--border-color); border-radius: 50%; width: 20px; height: 20px; line-height: 20px; text-align: center; font-weight: bold; font-size: 11px; margin-top: -2px; }
+
+        .btn-print { display: block; width: 100%; padding: 12px; background-color: #1c355e; color: #fff; text-align: center; font-size: 16px; font-weight: bold; border: none; cursor: pointer; margin-bottom: 15px; border-radius: 4px; }
+
+        /* Barra de Herramientas reubicada al final */
+        .action-bar { display: flex; gap: 10px; margin-top: 15px; flex-wrap: wrap; }
+        .action-btn { flex: 1; padding: 10px; font-size: 13px; font-weight: bold; text-align: center; border: none; border-radius: 4px; cursor: pointer; color: white; display: flex; align-items: center; justify-content: center; gap: 5px; }
+        
+        /* Tonos azules institucionales */
+        .btn-wsp { background-color: #3b82f6; } /* Azul claro */
+        .btn-clear { background-color: #2563eb; } /* Azul medio */
+        .btn-excel { background-color: #1e40af; } /* Azul oscuro */
+
+        @media print {
+            body { background-color: white !important; color: black !important; padding: 0; font-size: 12pt; }
+            .container { box-shadow: none; padding: 0; border: none; max-width: 100%; }
+            .novedades-panel, .tab-container, .btn-print, .action-bar, .btn-theme { display: none !important; }
+            .tab-content { display: none !important; }
+            .tab-content.active { display: block !important; }
+            .table-responsive { overflow-x: visible !important; border: none; }
+            .tabla-principal, .tabla-motivos { min-width: 100% !important; }
+            input { border: none !important; color: black !important; }
+            .cuenta-select { border: none; background: transparent; appearance: none; -webkit-appearance: none; padding: 0; color: black; font-size: 14px; }
+            .bg-dark { background-color: #d1d5db !important; color: black !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .bg-gray { background-color: #e2e8f0 !important; color: black !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .calc-field { color: black !important; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <button class="btn-theme" onclick="toggleTema()" title="Modo Nocturno Manual">🌙</button>
+        <div class="header-left">
+            FUERZA AÉREA DE CHILE<br>
+            ESCUELA DE AVIACIÓN<br>
+            GRUPO ESCUELA
+        </div>
+        <div class="header-center">
+            <h1 id="print-title">PARTE DE FUERZA</h1>
+            <h2>CUERPO DE CADETES DE AVIACIÓN</h2>
+            
+            <select id="momento-cuenta" class="cuenta-select">
+                <option value="">Seleccione Cuenta...</option>
+                <option value="Trote">Trote</option>
+                <option value="Desayuno">Desayuno</option>
+                <option value="Almuerzo">Almuerzo</option>
+                <option value="Infantería">Infantería</option>
+                <option value="Cuenta G.E">Cuenta G.E</option>
+                <option value="Formación">Formación</option>
+                <option value="Cena">Cena</option>
+                <option value="Cuenta de salida">Cuenta de salida</option>
+                <option value="Retreta">Retreta</option>
+                <option value="Cuenta escuela">Cuenta escuela</option>
+            </select>
+        </div>
+        <div class="header-right"></div>
+    </div>
+
+    <div class="info-row">
+        <div>Base Aérea "El Bosque", <input type="date" id="fecha"></div>
+        <div>HORA: <input type="time" id="hora"></div>
+    </div>
+
+    <div class="tab-container">
+        <button id="btn-tab-parte" class="tab-btn active" onclick="switchTab('tab-parte')">Resumen Numérico (Parte)</button>
+        <button id="btn-tab-nombres" class="tab-btn" onclick="switchTab('tab-nombres')">Cuadro de Nombres (Motivos)</button>
+    </div>
+
+    <div class="novedades-panel" id="panel-registro" style="display: none;">
+        <h3>Registro Individual de Novedades</h3>
+        <div class="novedades-controls">
+            <select id="select-unidad" onchange="cargarCadetes()">
+                <option value="">Unidad...</option>
+                <option value="ca1">I BDDA</option>
+                <option value="ca2">II BDDA</option>
+                <option value="ca3">III BDDA</option>
+                <option value="sa">IV BDDA</option>
+            </select>
+            
+            <select id="select-cadete">
+                <option value="">Cadete...</option>
+            </select>
+
+            <select id="select-motivo">
+                <option value="">Motivo...</option>
+                <option value="s">Salida (S)</option>
+                <option value="c">Comisión Servicio (C)</option>
+                <option value="cm">Con Motivo (CM)</option>
+                <option value="e">Enfermería (E)</option>
+                <option value="h">Hospitalizados (H)</option>
+                <option value="tb">Trámite de Baja (TB)</option>
+                <option value="tp">Trámite Procesal (TP)</option>
+                <option value="sm">Sin Motivo (SM)</option>
+                <option value="sl">Servicio Liviano (SL)</option>
+                <option value="i">Com. Internación (I)</option>
+            </select>
+            
+            <input type="text" id="input-detalle" placeholder="Detalle (Ej. Clínica, 29 Aires)...">
+            <button onclick="agregarNovedad()">Añadir al Parte</button>
+        </div>
+        <ul id="lista-novedades"></ul>
+    </div>
+
+    <div id="tab-parte" class="tab-content active">
+        <div class="table-responsive">
+            <table id="fuerzaTable" class="tabla-principal">
+                <colgroup>
+                    <col style="width: 16%;">
+                    <col span="16" style="width: 5.25%;">
+                </colgroup>
+                <thead>
+                    <tr>
+                        <th rowspan="2">UNIDAD</th>
+                        <th rowspan="2" class="rotate bg-gray"><span>CADETES EXTRANJEROS</span></th>
+                        <th rowspan="2" class="rotate bg-gray"><span>FUERZA TOTAL</span></th>
+                        <th colspan="2" class="bg-gray">PERMISO ESPECIAL</th>
+                        <th rowspan="2" class="rotate bg-dark"><span>FUERZA EFECTIVA</span></th>
+                        <th colspan="7" class="bg-gray">AUSENTES</th>
+                        <th rowspan="2" class="rotate bg-dark"><span>NO FORMAN</span></th>
+                        <th rowspan="2" class="rotate bg-dark"><span>FORMAN</span></th>
+                        <th rowspan="2" class="rotate bg-gray"><span>SERVICIO LIVIANO</span></th>
+                        <th rowspan="2" class="rotate bg-dark"><span>FUERZA DISPONIBLE</span></th>
+                    </tr>
+                    <tr>
+                        <th class="rotate bg-gray"><span>TRÁMITE DE BAJA</span></th>
+                        <th class="rotate bg-gray"><span>TRÁMITE PROCESAL / I.S.A</span></th>
+                        <th class="rotate bg-gray"><span>COMISIÓN INTERNACIÓN</span></th>
+                        <th class="rotate bg-gray"><span>HOSPITALIZADOS</span></th>
+                        <th class="rotate bg-gray"><span>ENFERMERÍA</span></th>
+                        <th class="rotate bg-gray"><span>COMISIÓN SERVICIO</span></th>
+                        <th class="rotate bg-gray"><span>SALIDA</span></th>
+                        <th class="rotate bg-gray"><span>CON MOTIVO</span></th>
+                        <th class="rotate bg-gray"><span>SIN MOTIVO</span></th>
+                    </tr>
+                    <tr>
+                        <th class="bg-dark"></th>
+                        <th class="bg-dark">CE</th><th class="bg-dark">FT</th><th class="bg-dark">TB</th>
+                        <th class="bg-dark">TP</th><th class="bg-dark">FE</th><th class="bg-dark">I</th>
+                        <th class="bg-dark">H</th><th class="bg-dark">E</th><th class="bg-dark">C</th>
+                        <th class="bg-dark">S</th><th class="bg-dark">CM</th><th class="bg-dark">SM</th>
+                        <th class="bg-dark">NF</th><th class="bg-dark">F</th><th class="bg-dark">SL</th>
+                        <th class="bg-dark">FD</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody"></tbody>
+                <tfoot>
+                    <tr class="bg-dark">
+                        <td class="row-header">TOTAL GENERAL</td>
+                        <td id="tot-ce" class="calc-field">0</td><td id="tot-ft" class="calc-field">0</td>
+                        <td id="tot-tb" class="calc-field">0</td><td id="tot-tp" class="calc-field">0</td>
+                        <td id="tot-fe" class="calc-field">0</td><td id="tot-i" class="calc-field">0</td>
+                        <td id="tot-h" class="calc-field">0</td><td id="tot-e" class="calc-field">0</td>
+                        <td id="tot-c" class="calc-field">0</td><td id="tot-s" class="calc-field">0</td>
+                        <td id="tot-cm" class="calc-field">0</td><td id="tot-sm" class="calc-field">0</td>
+                        <td id="tot-nf" class="calc-field">0</td><td id="tot-f" class="calc-field">0</td>
+                        <td id="tot-sl" class="calc-field">0</td><td id="tot-fd" class="calc-field">0</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        <button class="btn-print" onclick="window.print()">🖨️ Imprimir Parte de Fuerza</button>
+    </div>
+
+    <div id="tab-nombres" class="tab-content">
+        <div class="table-responsive">
+            <table class="tabla-motivos">
+                <colgroup>
+                    <col style="width: 30%;">
+                    <col span="4" style="width: 17.5%;">
+                </colgroup>
+                <thead>
+                    <tr>
+                        <th class="bg-gray" style="padding: 10px;">MOTIVOS \ BANDADAS</th>
+                        <th class="bg-dark" style="font-size: 16px;">I</th>
+                        <th class="bg-dark" style="font-size: 16px;">II</th>
+                        <th class="bg-dark" style="font-size: 16px;">III</th>
+                        <th class="bg-dark" style="font-size: 16px;">IV</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody-nombres"></tbody>
+            </table>
+        </div>
+        <button class="btn-print" onclick="window.print()">🖨️ Imprimir Cuadro de Motivos</button>
+
+        <!-- Barra de Herramientas movida aquí -->
+        <div class="action-bar">
+            <button class="action-btn btn-wsp" onclick="copiarWhatsApp()">Copiar para WhatsApp</button>
+            <button class="action-btn btn-clear" onclick="limpiarCuentaActual()">Borrar Cuenta Actual</button>
+            <button class="action-btn btn-excel" onclick="cerrarTurno()">Cerrar Turno (Excel)</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // === BASE DE DATOS ===
+    const baseDatosCadetes = {
+        'ca1': ['Adelsdorfer Cedric', 'Albornoz José', 'Almendra Fernanda', 'Arellano Cristóbal', 'Arriagada Tomás', 'Barrales Luciano', 'Bustamante Lucas', 'Cancino Monserrat', 'Carrillo Benjamín', 'Castillo Martín', 'Castillo Victor', 'Contreras Axel', 'Contreras Leonardo', 'Contreras Benjamín', 'Correa Raúl', 'Cortés Javiera', 'Curi José', 'Del Valle Antonia', 'Delgado Julieta', 'Galefski Emilio', 'Gajardo Ignacio', 'Gálvez Clemente', 'Ghirardelli Franco', 'González Diego', 'Goñi Sebastián', 'Guajardo Lucas', 'Gutiérrez Maximiliano', 'Hermosilla Gaspar', 'Herrera Agustin', 'Ibacache Jordan', 'Leiva Amaya', 'Lu Xingjie', 'Manríquez Ignacio', 'Mansilla Jorge', 'Marchandón Matías', 'Martínez Vicente', 'Martínez Agustín', 'Mella Sebastián', 'Mercado Mauricio', 'Merino Manuel', 'Muñoz Bruno', 'Olavarrieta Matías', 'Ortega Andrés', 'Padilla Diego', 'Rebolledo Jaime', 'Reyes Lukas', 'Rivera Matías', 'Rocabado Vicente', 'Salas Cristóbal', 'Salas Gustavo', 'Salazar Germán', 'Sepúlveda Ana', 'Valenzuela Antonia', 'Valenzuela Nicolás', 'Valero Sebastián', 'Verdugo Joaquín', 'Villablanca Sebastián', 'Zúñiga Vicente'], 
+        'ca2': ['Pendiente de ingresar'],                   
+        'ca3': ['Acevedo Byron', 'Acuña Pedro', 'Aedo José', 'Aravena María', 'Ávila Javier', 'Barrera César', 'Barría María', 'Bascuñán Antonia', 'Bello Patricio', 'Bequer Sebastián', 'Bustos Jorge', 'Campos Ignacio', 'Catalán Cristóbal', 'Cifuentes Javier', 'Cruces Francisca', 'Daza Sofía', 'Descalzi Juan', 'Pooley Germán', 'Elgueda Francisco', 'Fernandez Michelle', 'Fiedler Benjamín', 'Figueroa Fernando', 'Figueroa Joaquin', 'Flores Aurora', 'Fuentes Benjamín', 'García Colomba', 'Held Ignacio', 'Hernández Andrés', 'Hormazábal Andrés', 'Jaure Alex', 'Karachon Jorge', 'Leiva Máximo', 'Marchant Marco', 'Molina Nicolás', 'Muñoz Gabriel', 'Muñoz Kemell', 'Muñoz Matías', 'Nieto Guillermo', 'Obreque Bastián', 'Odgers Javier', 'Oróstica Octavio', 'Pareja Fernanda', 'Peña Catalina', 'Perez Matías', 'Ramírez Jesús', 'Riquelme Emiliano', 'Roa Diego', 'Roco Jorge', 'Romero Martin', 'Salinas Katherine', 'Sánchez Joaquín', 'Sandoval Diego', 'Sandoval Sebastián', 'Santander Javier', 'Schnitzler Nicolás', 'Schrader Pablo', 'Silva Francisca', 'Smith Tomás', 'Solís Carolina', 'Soto Emilia', 'Thomas Deepak', 'Toro Matías', 'Torres Diego', 'Valencia Rodrigo', 'Valenzuela Sebastián', 'Vallejos Maríajose', 'Vargas Pedro', 'Vargas Oscar', 'Vargas Romina', 'Véliz César', 'Vera Vicente', 'Vergara Fernanda', 'Villegas Isidora', 'Vivar Florentina'],                             
+        'sa': ['Pendiente de ingresar']                              
+    };
+
+    const filas = [ { id: 'ca1', nombre: 'I BDDA (CA1)' }, { id: 'ca2', nombre: 'II BDDA (CA2)' }, { id: 'ca3', nombre: 'III BDDA (CA3)' }, { id: 'sa', nombre: 'IV BDDA (SA)' } ];
+    const motivosMatriz = [ { id: 's', label: 'SALIDA (S)' }, { id: 'c', label: 'COMISIÓN SERVICIO (C)' }, { id: 'cm', label: 'CON MOTIVO (CM)' }, { id: 'e', label: 'ENFERMERÍA (E)' }, { id: 'h', label: 'HOSPITALIZADOS (H)' }, { id: 'tb', label: 'TRÁMITE DE BAJA (TB)' }, { id: 'tp', label: 'TRÁMITE PROCESAL (TP)' }, { id: 'sm', label: 'SIN MOTIVO (SM)' }, { id: 'sl', label: 'SERVICIO LIVIANO (SL)' }, { id: 'i', label: 'COM. INTERNACIONAL (CI)' } ];
+    const columnasManuales = ['ce', 'ft'];
+    const todasColumnas = ['ce', 'ft', 'tb', 'tp', 'fe', 'i', 'h', 'e', 'c', 's', 'cm', 'sm', 'nf', 'f', 'sl', 'fd'];
+    const columnasAutos = ['tb', 'tp', 'i', 'h', 'e', 'c', 's', 'cm', 'sm', 'sl'];
+    const listaCuentas = ["Trote", "Desayuno", "Almuerzo", "Infantería", "Cuenta G.E", "Formación", "Cena", "Cuenta de salida", "Retreta", "Cuenta escuela"];
+
+    let novedades = [];
+    let cuentaActual = "";
+
+    // === MODO NOCTURNO (MANUAL) ===
+    function toggleTema() {
+        document.body.classList.toggle('dark-mode');
+        localStorage.setItem('temaOscuro', document.body.classList.contains('dark-mode'));
+    }
+    if (localStorage.getItem('temaOscuro') === 'true') document.body.classList.add('dark-mode');
+
+    // === GESTIÓN DE CUENTAS (CON MODO OSCURO AUTOMÁTICO) ===
+    function getClave(base) {
+        return cuentaActual ? `${base}_${cuentaActual}` : base;
+    }
+
+    document.getElementById('momento-cuenta').addEventListener('change', function() {
+        cuentaActual = this.value;
+        localStorage.setItem('cuentaFach_Seleccionada', cuentaActual);
+        
+        if (cuentaActual === 'Retreta' || cuentaActual === 'Cena' || cuentaActual === 'Cuenta escuela') {
+            document.body.classList.add('dark-mode');
+            localStorage.setItem('temaOscuro', 'true');
+        } else if (cuentaActual === 'Trote' || cuentaActual === 'Desayuno' || cuentaActual === 'Almuerzo' || cuentaActual === 'Infantería' || cuentaActual === 'Formación' || cuentaActual === 'Cuenta G.E') {
+            document.body.classList.remove('dark-mode');
+            localStorage.setItem('temaOscuro', 'false');
+        }
+        
+        cargarDatosDeCuenta();
+    });
+
+    function cargarDatosDeCuenta() {
+        filas.forEach(fila => {
+            columnasManuales.forEach(col => {
+                let guardado = localStorage.getItem(getClave(`${fila.id}-${col}`)) || '';
+                let inputEl = document.getElementById(`${fila.id}-${col}`);
+                if(inputEl) inputEl.value = guardado;
+            });
+        });
+        novedades = JSON.parse(localStorage.getItem(getClave('novedadesFach'))) || [];
+        renderizarNovedades();
+        calcularTodo();
+        renderizarCuadroNombres();
+    }
+
+    function switchTab(tabId) {
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        document.getElementById('btn-' + tabId).classList.add('active');
+        
+        let titulo = document.getElementById('print-title');
+        let panelRegistro = document.getElementById('panel-registro');
+        if(tabId === 'tab-nombres') {
+            titulo.textContent = "DETALLE DE NOVEDADES";
+            panelRegistro.style.display = 'block';
+        } else {
+            titulo.textContent = "PARTE DE FUERZA";
+            panelRegistro.style.display = 'none';
+        }
+    }
+
+    const tbody = document.getElementById('tableBody');
+    filas.forEach(fila => {
+        let tr = document.createElement('tr');
+        let tdNombre = document.createElement('td');
+        tdNombre.className = 'row-header';
+        tdNombre.textContent = fila.nombre;
+        tr.appendChild(tdNombre);
+
+        todasColumnas.forEach(col => {
+            let td = document.createElement('td');
+            if (columnasManuales.includes(col)) {
+                td.innerHTML = `<input type="number" id="${fila.id}-${col}" min="0" oninput="guardarBaseYCalcular(this.id, this.value)">`;
+            } else {
+                td.id = `${fila.id}-${col}`;
+                td.className = 'calc-field bg-gray';
+            }
+            tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+    });
+
+    function guardarBaseYCalcular(id, val) {
+        localStorage.setItem(getClave(id), val);
+        calcularTodo();
+    }
+
+    function cargarCadetes() {
+        const unidad = document.getElementById('select-unidad').value;
+        const selectCadete = document.getElementById('select-cadete');
+        selectCadete.innerHTML = '<option value="">Cadete...</option>';
+        if(unidad && baseDatosCadetes[unidad]) {
+            baseDatosCadetes[unidad].sort().forEach(cadete => {
+                let opt = document.createElement('option');
+                opt.value = cadete; opt.textContent = cadete; selectCadete.appendChild(opt);
+            });
+        }
+    }
+
+    function agregarNovedad() {
+        if(!cuentaActual) { alert("⚠️ Primero debes seleccionar el 'Momento de la Cuenta' arriba."); return; }
+        const unidad = document.getElementById('select-unidad');
+        const cadete = document.getElementById('select-cadete');
+        const motivo = document.getElementById('select-motivo');
+        const detalle = document.getElementById('input-detalle');
+
+        if(!unidad.value || !cadete.value || !motivo.value) { alert("Selecciona unidad, cadete y motivo."); return; }
+
+        novedades.push({
+            id: Date.now(), unidadId: unidad.value, unidadNombre: unidad.options[unidad.selectedIndex].text,
+            cadete: cadete.value, motivoId: motivo.value, motivoNombre: motivo.options[motivo.selectedIndex].text, detalle: detalle.value.trim()
+        });
+
+        guardarNovedades();
+        cadete.value = ''; motivo.value = ''; detalle.value = '';
+    }
+
+    function eliminarNovedad(id) {
+        novedades = novedades.filter(n => n.id !== id);
+        guardarNovedades();
+    }
+
+    function guardarNovedades() {
+        localStorage.setItem(getClave('novedadesFach'), JSON.stringify(novedades));
+        renderizarNovedades(); calcularTodo(); renderizarCuadroNombres();
+    }
+
+    function renderizarNovedades() {
+        const lista = document.getElementById('lista-novedades');
+        lista.innerHTML = '';
+        novedades.forEach(n => {
+            let desc = n.detalle ? ` - <i>${n.detalle}</i>` : '';
+            let li = document.createElement('li');
+            li.innerHTML = `<span><strong>${n.unidadNombre.split(' ')[0]}</strong> | ${n.cadete} (${n.motivoNombre})${desc}</span>
+                            <button class="btn-delete" onclick="eliminarNovedad(${n.id})">Borrar</button>`;
+            lista.appendChild(li);
+        });
+    }
+
+    function renderizarCuadroNombres() {
+        const tbodyN = document.getElementById('tbody-nombres');
+        tbodyN.innerHTML = '';
+        motivosMatriz.forEach(row => {
+            let tr = document.createElement('tr');
+            let th = document.createElement('th');
+            th.textContent = row.label; th.className = 'bg-gray row-header'; tr.appendChild(th);
+
+            filas.forEach(unidad => {
+                let td = document.createElement('td'); td.className = 'td-nombres';
+                let novs = novedades.filter(n => n.unidadId === unidad.id && n.motivoId === row.id);
+                if (novs.length > 0) {
+                    let html = '<ul style="margin:0; padding-left:15px;">';
+                    novs.forEach(n => { html += `<li>${n.cadete.split(' ')[0]}${n.detalle ? ` (${n.detalle})` : ''}</li>`; });
+                    html += `</ul><div class="badge-count">${novs.length}</div>`;
+                    td.innerHTML = html;
+                }
+                tr.appendChild(td);
+            });
+            tbodyN.appendChild(tr);
+        });
+    }
+
+    function getVal(id) {
+        let el = document.getElementById(id);
+        if(!el) return 0;
+        let val = el.value !== undefined ? parseInt(el.value) : parseInt(el.textContent);
+        return isNaN(val) ? 0 : val;
+    }
+
+    function calcularTodo() {
+        let totales = {};
+        todasColumnas.forEach(c => totales[c] = 0);
+        filas.forEach(fila => { columnasAutos.forEach(col => { document.getElementById(`${fila.id}-${col}`).textContent = '0'; }); });
+        novedades.forEach(n => { let celda = document.getElementById(`${n.unidadId}-${n.motivoId}`); if(celda) { celda.textContent = (parseInt(celda.textContent) || 0) + 1; } });
+
+        filas.forEach(fila => {
+            let ft = getVal(`${fila.id}-ft`);
+            let tb = getVal(`${fila.id}-tb`); let tp = getVal(`${fila.id}-tp`); let i = getVal(`${fila.id}-i`); let h = getVal(`${fila.id}-h`);
+            let e = getVal(`${fila.id}-e`); let c = getVal(`${fila.id}-c`); let s = getVal(`${fila.id}-s`); let cm = getVal(`${fila.id}-cm`);
+            let sm = getVal(`${fila.id}-sm`); let sl = getVal(`${fila.id}-sl`);
+
+            let fe = ft - (tb + tp); let ausentes = i + h + e + c + s + cm + sm;
+            let nf = tb + tp + ausentes; let f = ft - nf; let fd = f - sl;
+
+            if(fe < 0) fe = 0; if(f < 0) f = 0; if(fd < 0) fd = 0;
+
+            document.getElementById(`${fila.id}-fe`).textContent = fe || ''; document.getElementById(`${fila.id}-nf`).textContent = nf || '';
+            document.getElementById(`${fila.id}-f`).textContent = f || ''; document.getElementById(`${fila.id}-fd`).textContent = fd || '';
+
+            columnasAutos.forEach(col => { let el = document.getElementById(`${fila.id}-${col}`); if (el.textContent === '0') el.textContent = ''; });
+
+            columnasManuales.forEach(col => totales[col] += getVal(`${fila.id}-${col}`));
+            columnasAutos.forEach(col => totales[col] += getVal(`${fila.id}-${col}`));
+            totales['fe'] += fe; totales['nf'] += nf; totales['f'] += f; totales['fd'] += fd;
+        });
+
+        todasColumnas.forEach(col => { document.getElementById(`tot-${col}`).textContent = totales[col] === 0 ? '' : totales[col]; });
+    }
+
+    function copiarWhatsApp() {
+        if(!cuentaActual) { alert("Selecciona la cuenta para generar el reporte."); return; }
+        let texto = `*PARTE DE FUERZA - ${cuentaActual.toUpperCase()}*\n`;
+        
+        filas.forEach(fila => {
+            let ft = getVal(`${fila.id}-ft`);
+            let fe = document.getElementById(`${fila.id}-fe`).textContent;
+            let f = document.getElementById(`${fila.id}-f`).textContent;
+            if(ft > 0) texto += `*${fila.nombre.split(' ')[0]}* -> FT: ${ft} | FE: ${fe} | F: ${f}\n`;
+        });
+
+        if(novedades.length > 0) {
+            texto += `\n*NOVEDADES (${novedades.length}):*\n`;
+            novedades.forEach(n => { texto += `- ${n.unidadNombre.split(' ')[0]}: Cdte. ${n.cadete} (${n.motivoId.toUpperCase()}) ${n.detalle ? n.detalle : ''}\n`; });
+        } else { texto += `\n*Sin novedades.*\n`; }
+
+        navigator.clipboard.writeText(texto).then(() => alert("✅ Reporte copiado. ¡Pégalo en WhatsApp!"));
+    }
+
+    function limpiarCuentaActual() {
+        if(!cuentaActual) return;
+        if(confirm(`¿Borrar los datos registrados en la cuenta de ${cuentaActual}?`)) {
+            localStorage.removeItem(getClave('novedadesFach'));
+            filas.forEach(f => { columnasManuales.forEach(c => localStorage.removeItem(getClave(`${f.id}-${c}`))); });
+            cargarDatosDeCuenta();
+        }
+    }
+
+    function cerrarTurno() {
+        if(!confirm("⚠️ ¿Cerrar el turno? Esto descargará un Excel con TODAS las cuentas registradas hoy y dejará el sistema en blanco para el relevo.")) return;
+        
+        let wb = XLSX.utils.book_new();
+        let datosExportar = [];
+        
+        listaCuentas.forEach(cta => {
+            let novsGuardadas = JSON.parse(localStorage.getItem(`novedadesFach_${cta}`)) || [];
+            novsGuardadas.forEach(n => {
+                datosExportar.push({ "Cuenta": cta, "Unidad": n.unidadNombre, "Cadete": n.cadete, "Motivo": n.motivoNombre, "Detalle": n.detalle || "" });
+            });
+        });
+
+        let ws = XLSX.utils.json_to_sheet(datosExportar.length > 0 ? datosExportar : [{"Mensaje": "Turno sin novedades registradas"}]);
+        XLSX.utils.book_append_sheet(wb, ws, "Novedades Turno");
+        XLSX.writeFile(wb, "Libro_Novedades_Servicio.xlsx");
+
+        Object.keys(localStorage).forEach(key => {
+            if(key.includes('novedadesFach') || key.includes('-ce_') || key.includes('-ft_') || key.includes('cuentaFach_Seleccionada')) {
+                localStorage.removeItem(key);
+            }
+        });
+        
+        alert("✅ Excel descargado y memorias borradas. Sistema listo para el relevo.");
+        location.reload();
+    }
+
+    // === INICIALIZAR ===
+    document.getElementById('fecha').valueAsDate = new Date();
+    cuentaActual = localStorage.getItem('cuentaFach_Seleccionada') || "";
+    if (cuentaActual) document.getElementById('momento-cuenta').value = cuentaActual;
+    
+    cargarDatosDeCuenta();
+    switchTab('tab-parte');
+</script>
+</body>
+</html>
